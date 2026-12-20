@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class HistoryEntry extends Model
 {
-    use HasFactory;
+    use BelongsToUser, HasFactory;
 
     protected $fillable = [
         'order_id',

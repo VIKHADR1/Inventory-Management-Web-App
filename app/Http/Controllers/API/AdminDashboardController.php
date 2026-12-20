@@ -34,6 +34,7 @@ class AdminDashboardController extends Controller
 
         $topProducts = OrderItem::query()
             ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->where('products.user_id', auth()->id())
             ->select('products.id', 'products.name', DB::raw('SUM(order_items.line_total) as total_revenue'))
             ->groupBy('products.id', 'products.name')
             ->orderByDesc('total_revenue')

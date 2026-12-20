@@ -14,9 +14,8 @@ class ProductApiTest extends TestCase
     public function test_user_can_list_products()
     {
         $user = User::factory()->create();
-        Product::factory()->count(3)->create();
-
         $this->actingAs($user, 'sanctum');
+        Product::factory()->count(3)->create();
 
         $response = $this->getJson('/api/v1/products');
 
@@ -49,9 +48,8 @@ class ProductApiTest extends TestCase
     public function test_user_can_show_product()
     {
         $user = User::factory()->create();
-        $product = Product::factory()->create();
-
         $this->actingAs($user, 'sanctum');
+        $product = Product::factory()->create();
 
         $response = $this->getJson("/api/v1/products/{$product->id}");
 
@@ -62,9 +60,8 @@ class ProductApiTest extends TestCase
     public function test_user_can_update_product()
     {
         $user = User::factory()->create();
-        $product = Product::factory()->create();
-
         $this->actingAs($user, 'sanctum');
+        $product = Product::factory()->create();
 
         $data = [
             'name' => 'Updated Product',
@@ -83,9 +80,8 @@ class ProductApiTest extends TestCase
     public function test_user_can_delete_product()
     {
         $user = User::factory()->create();
-        $product = Product::factory()->create();
-
         $this->actingAs($user, 'sanctum');
+        $product = Product::factory()->create();
 
         $response = $this->deleteJson("/api/v1/products/{$product->id}");
 

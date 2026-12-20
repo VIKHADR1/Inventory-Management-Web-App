@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreEmployeeRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class StoreEmployeeRequest extends FormRequest
             'address' => ['nullable', 'string'],
             'hired_at' => ['nullable', 'date'],
             'is_active' => ['boolean'],
-            'service_team_id' => ['nullable', 'exists:service_teams,id'],
+            'service_team_id' => ['nullable', 'integer', Rule::exists('service_teams', 'id')->where('user_id', $this->user()->id)],
         ];
     }
 }

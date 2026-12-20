@@ -19,6 +19,7 @@ class AdminDashboardTest extends TestCase
     {
         // Create test data
         $user = User::factory()->create();
+        $this->actingAs($user, 'sanctum');
         $customer = Customer::factory()->create();
         $product = Product::factory()->create(['price' => 50.00]);
 
@@ -40,9 +41,6 @@ class AdminDashboardTest extends TestCase
             'customer_name' => $customer->name,
             'order_number' => $order->order_number,
         ]);
-
-        // Act as authenticated user
-        $this->actingAs($user, 'sanctum');
 
         $response = $this->getJson('/api/v1/dashboard/stats');
 

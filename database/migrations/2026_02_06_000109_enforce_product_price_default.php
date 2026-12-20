@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -12,11 +14,15 @@ return new class extends Migration
             ->orWhere('price', 0)
             ->update(['price' => 0.01]);
 
-        DB::statement('ALTER TABLE products MODIFY price DECIMAL(12,2) NOT NULL DEFAULT 0.01');
+        Schema::table('products', function (Blueprint $table): void {
+            $table->decimal('price', 12, 2)->default(0.01)->change();
+        });
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE products MODIFY price DECIMAL(12,2) NOT NULL DEFAULT 0.00');
+        Schema::table('products', function (Blueprint $table): void {
+            $table->decimal('price', 12, 2)->default(0.00)->change();
+        });
     }
 };

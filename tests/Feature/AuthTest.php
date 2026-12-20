@@ -19,7 +19,7 @@ class AuthTest extends TestCase
             'password_confirmation' => 'password123',
         ];
 
-        $response = $this->postJson('/api/v1/auth/register', $data);
+        $response = $this->postJson('/api/v1/auth/register', $data, ['Accept' => '*/*']);
 
         $response->assertStatus(201)
             ->assertJsonStructure([
@@ -32,14 +32,16 @@ class AuthTest extends TestCase
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        $this->withToken($response->json('access_token'))
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('email', $data['email']);
     }
 
     public function test_user_can_login()
     {
-        $user = User::factory()->create([
-            'email' => 'test@example.com',
-            'password' => bcrypt('password123'),
-        ]);
+        $this->seed();
 
         $data = [
             'email' => 'test@example.com',
@@ -54,6 +56,13 @@ class AuthTest extends TestCase
                 'access_token',
                 'token_type',
             ]);
+
+        $dashboard = $this->withToken($response->json('access_token'))
+            ->getJson('/api/v1/dashboard/stats')
+            ->assertOk();
+
+        $this->assertGreaterThan(0, $dashboard->json('total_products'));
+        $this->assertGreaterThan(0, $dashboard->json('total_orders'));
     }
 
     public function test_user_cannot_login_with_invalid_credentials()
@@ -89,10 +98,9 @@ class AuthTest extends TestCase
     public function test_authenticated_user_can_logout()
     {
         $user = User::factory()->create();
+        $token = $user->createToken('api-token')->plainTextToken;
 
-        $this->actingAs($user, 'sanctum');
-
-        $response = $this->postJson('/api/v1/auth/logout');
+        $response = $this->withToken($token)->postJson('/api/v1/auth/logout');
 
         $response->assertStatus(204);
 
@@ -111,9 +119,30 @@ class AuthTest extends TestCase
             ->assertJsonValidationErrors(['name', 'email', 'password']);
     }
 
+    public function test_registration_returns_json_for_duplicate_email_with_browser_accept_header(): void
+    {
+        $user = User::factory()->create();
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Another User',
+            'email' => $user->email,
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ], ['Accept' => '*/*'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_guest_api_requests_return_json_without_an_accept_header(): void
+    {
+        $this->get('/api/v1/dashboard/stats')
+            ->assertUnauthorized()
+            ->assertJsonStructure(['message']);
+    }
+
     public function test_login_validation()
     {
-        $response = $this->postJson('/api/v1/auth/login', []);
+        $response = $this->postJson('/api/v1/auth/login', [], ['Accept' => '*/*']);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['email', 'password']);

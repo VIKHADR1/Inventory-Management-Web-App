@@ -41,7 +41,7 @@ A Laravel-based web application for managing inventory, customers, orders, emplo
    php artisan migrate
    ```
 
-6. (Optional) Seed the database:
+6. For local demos, optionally seed the database. `test@example.com` and `admin@example.com` each get a separate sample inventory. New accounts start empty.
    ```bash
    php artisan db:seed
    ```
@@ -58,13 +58,18 @@ A Laravel-based web application for managing inventory, customers, orders, emplo
 
 ## Usage
 
-- Access the application at `http://localhost:8000`
-- Use the web interface to manage inventory and orders
-- API endpoints are available under `/api/`
+Inventory belongs to the signed-in account. When upgrading a shared database, the migration leaves existing rows without an owner. Assign verified records and their related rows to the appropriate user before seeding. Unassigned rows stay hidden from signed-in accounts.
+
+Start MySQL before starting Laravel. If you run Vue separately, use `php artisan serve` in this repository. Open `/login` on the Vue server (usually `http://127.0.0.1:5173/login`) to access the inventory dashboard. Vue expects the API at `http://127.0.0.1:8000/api/v1`.
+
+To register, enter your name, a unique email and a password of at least eight characters. Enter the same password in the confirmation field. The example login in [the frontend guide](FRONTEND_GUIDE.md) requires the optional demo seed. Use those public credentials only for local development.
+
+`composer run dev` starts Laravel, the queue worker and Laravel's Vite server. For live logs, run `php artisan pail --timeout=0` separately on systems with PCNTL, or use `Get-Content storage/logs/laravel.log -Wait -Tail 20` in PowerShell.
 
 ## Testing
 
-Run the test suite:
+The test suite uses in-memory SQLite and requires the PHP `pdo_sqlite` extension.
+
 ```bash
 php artisan test
 ```

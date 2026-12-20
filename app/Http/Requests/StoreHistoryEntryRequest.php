@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreHistoryEntryRequest extends FormRequest
 {
@@ -14,10 +15,10 @@ class StoreHistoryEntryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order_id' => ['required', 'exists:orders,id'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'service_team_id' => ['nullable', 'exists:service_teams,id'],
-            'handled_by_employee_id' => ['nullable', 'exists:employees,id'],
+            'order_id' => ['required', 'integer', Rule::exists('orders', 'id')->where('user_id', $this->user()->id)],
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('user_id', $this->user()->id)],
+            'service_team_id' => ['nullable', 'integer', Rule::exists('service_teams', 'id')->where('user_id', $this->user()->id)],
+            'handled_by_employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('user_id', $this->user()->id)],
             'service_date' => ['required', 'date'],
             'address' => ['required', 'string'],
             'customer_name' => ['required', 'string', 'max:255'],

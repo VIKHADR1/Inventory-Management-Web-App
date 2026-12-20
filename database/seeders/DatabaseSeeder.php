@@ -10,26 +10,41 @@ use App\Models\Product;
 use App\Models\ServiceTeam;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create sample users
-        User::create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-            'password' => Hash::make('password123'),
-        ]);
+        $previous = auth()->user();
 
-        User::create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => Hash::make('password123'),
-        ]);
+        try {
+            foreach (['admin' => 'Admin User', 'test' => 'Test User'] as $login => $name) {
+                DB::transaction(function () use ($login, $name) {
+                    $user = User::firstOrCreate(
+                        ['email' => $login.'@example.com'],
+                        ['name' => $name, 'password' => 'password123']
+                    );
 
+                    auth()->setUser($user);
+                    if (! Product::exists()) {
+                        $this->seedStarterInventory();
+                    }
+                    $this->seedAdditionalInventory();
+                });
+            }
+        } finally {
+            if ($previous) {
+                auth()->setUser($previous);
+            } else {
+                auth()->forgetUser();
+            }
+        }
+    }
+
+    private function seedStarterInventory(): void
+    {
         $customers = [
             Customer::create([
                 'name' => 'John Reyes',
@@ -240,5 +255,68 @@ class DatabaseSeeder extends Seeder
             'order_number' => $orders[0]->order_number,
             'notes' => 'Installation scheduled.',
         ]);
+    }
+
+    private function seedAdditionalInventory(): void
+    {
+        $catalog = [
+            ['Bluetooth Speaker', 59.90, 18],
+            ['USB-C Dock', 119.00, 24],
+            ['Wireless Keyboard', 45.50, 30],
+            ['Studio Headphones', 149.00, 12],
+            ['LED Desk Lamp', 34.95, 16],
+            ['Portable SSD 1TB', 99.00, 8],
+            ['HD Webcam', 69.00, 15],
+            ['Wireless Mouse', 24.50, 42],
+            ['27-inch Monitor', 269.00, 9],
+            ['Laptop Stand', 39.99, 28],
+            ['Power Bank', 49.00, 36],
+            ['Smart Plug', 19.99, 52],
+        ];
+        $customers = ['Sofia Lim', 'Ethan Ross', 'Noah Tan', 'Maya Lin', 'Ari Kim', 'Ava Wells', 'Finn Lee', 'Kai Reed', 'Iris Chan'];
+
+        foreach ($catalog as $index => [$name, $price, $quantity]) {
+            $product = Product::firstOrCreate(['name' => $name], compact('price', 'quantity'));
+            if (! isset($customers[$index])) {
+                continue;
+            }
+
+            $customer = Customer::firstOrCreate(
+                ['email' => Str::slug($customers[$index], '.').'@example.com'],
+                [
+                    'name' => $customers[$index],
+                    'phone' => '555-012'.$index,
+                    'address' => (10 + $index).' Lake Road, Springfield',
+                ]
+            );
+            $date = today()->subDays(3 * $index + 2);
+            $order = Order::firstOrCreate(['order_number' => sprintf('DEMO-%03d', $index + 1)], [
+                'customer_id' => $customer->id,
+                'order_date' => $date,
+                'order_by' => $customer->name,
+                'status' => 'completed',
+                'total_amount' => $product->price,
+            ]);
+
+            if (! $order->wasRecentlyCreated) {
+                continue;
+            }
+
+            $order->items()->create([
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'unit_price' => $product->price,
+                'line_total' => $product->price,
+            ]);
+            HistoryEntry::create([
+                'order_id' => $order->id,
+                'customer_id' => $customer->id,
+                'service_date' => $date,
+                'address' => $customer->address,
+                'customer_name' => $customer->name,
+                'order_number' => $order->order_number,
+                'notes' => $name.' delivered.',
+            ]);
+        }
     }
 }

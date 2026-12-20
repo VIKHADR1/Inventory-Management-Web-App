@@ -18,7 +18,10 @@ Endpoints:
 - `POST /auth/logout`
 - `GET /auth/me`
 
-Login example:
+Send JSON with `Content-Type: application/json`. For registration, include `name`, a unique `email`, a `password` of at least eight characters and a matching `password_confirmation`.
+
+The following login works after seeding the local demo database.
+
 ```json
 {
   "email": "test@example.com",
@@ -26,8 +29,9 @@ Login example:
 }
 ```
 
-Auth header (for protected routes):
-- `Authorization: Bearer <access_token>`
+Registration returns HTTP 201 and login returns HTTP 200. Both responses include `user`, `access_token` and `token_type`. Send `Authorization: Bearer <access_token>` on protected requests.
+
+Show the JSON `message` on failure. HTTP 422 includes field-specific `errors`. HTTP 401 indicates invalid credentials or a missing or invalid token. Clear the stored token on logout or when a protected request returns HTTP 401.
 
 ## Data model overview
 
