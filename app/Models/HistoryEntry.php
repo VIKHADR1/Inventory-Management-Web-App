@@ -10,6 +10,8 @@ class HistoryEntry extends Model
     use BelongsToUser, HasFactory;
 
     protected $fillable = [
+        'activity',
+        'subject',
         'order_id',
         'customer_id',
         'service_team_id',

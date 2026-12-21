@@ -4,10 +4,29 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Order extends Model
 {
     use BelongsToUser, HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order): void {
+            if ($order->order_number) {
+                return;
+            }
+
+            do {
+                $orderNumber = 'ORD-'.Str::upper(Str::random(6));
+            } while (static::withoutGlobalScopes()
+                ->where('user_id', $order->user_id)
+                ->where('order_number', $orderNumber)
+                ->exists());
+
+            $order->order_number = $orderNumber;
+        });
+    }
 
     protected $fillable = [
         'order_number',

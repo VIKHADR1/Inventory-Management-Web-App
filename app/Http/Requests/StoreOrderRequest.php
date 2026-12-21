@@ -15,7 +15,6 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order_number' => ['required', 'string', 'max:255', Rule::unique('orders', 'order_number')->where('user_id', $this->user()->id)],
             'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('user_id', $this->user()->id)],
             'status' => ['required', 'in:processing,completed,cancelled'],
             'order_date' => ['required', 'date'],

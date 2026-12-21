@@ -30,6 +30,9 @@ class HistoryEntryResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'activity' => $this->activity,
+            'subject' => $this->subject,
+            'notes' => $this->notes,
             'service_date' => $this->service_date,
             'address' => $this->address,
             'customer_name' => $this->customer_name,

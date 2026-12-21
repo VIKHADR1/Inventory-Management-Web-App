@@ -15,12 +15,6 @@ class UpdateOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order_number' => [
-                'sometimes',
-                'string',
-                'max:255',
-                Rule::unique('orders', 'order_number')->where('user_id', $this->user()->id)->ignore($this->order),
-            ],
             'customer_id' => ['sometimes', 'integer', Rule::exists('customers', 'id')->where('user_id', $this->user()->id)],
             'status' => ['sometimes', 'in:processing,completed,cancelled'],
             'order_date' => ['sometimes', 'date'],

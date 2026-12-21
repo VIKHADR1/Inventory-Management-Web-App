@@ -47,9 +47,13 @@ class AdminDashboardController extends Controller
             ]);
 
         $recentActivity = HistoryEntry::query()
-            ->latest('service_date')
+            ->latest()->latest('id')
             ->limit(5)
             ->get([
+                'id',
+                'activity',
+                'subject',
+                'created_at',
                 'order_number',
                 'customer_name',
                 'service_date',

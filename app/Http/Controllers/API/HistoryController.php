@@ -15,7 +15,7 @@ class HistoryController extends Controller
         return HistoryEntryResource::collection(
             HistoryEntry::query()
                 ->with(['order.items.product', 'customer', 'serviceTeam', 'handledBy'])
-                ->orderByDesc('service_date')
+                ->latest()->latest('id')
                 ->get()
         );
     }
@@ -23,7 +23,7 @@ class HistoryController extends Controller
     public function store(StoreHistoryEntryRequest $request): HistoryEntryResource
     {
         $historyEntry = HistoryEntry::create($request->validated());
-        $historyEntry->load(['order.items.product', 'customer', 'serviceTeam', 'handledBy']);
+        $historyEntry->refresh()->load(['order.items.product', 'customer', 'serviceTeam', 'handledBy']);
 
         return new HistoryEntryResource($historyEntry);
     }
