@@ -11,6 +11,22 @@ class ProductApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_product_photo_can_be_updated_and_removed(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        $photo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(__DIR__.'/../Fixtures/product.jpg'));
+        $id = $this->postJson('/api/v1/products', [
+            'name' => 'Camera', 'quantity' => 1, 'price' => 20, 'image_url' => $photo,
+        ])->assertCreated()->json('data.id');
+        $url = "/api/v1/products/$id";
+        $this->getJson($url)->assertJsonPath('data.image_url', $photo);
+        foreach (['data:image/jpeg;base64,bad', 'data:image/svg+xml;base64,abc', $photo.str_repeat('a', 65536)] as $bad) {
+            $this->putJson($url, ['image_url' => $bad])->assertJsonValidationErrors('image_url');
+        }
+        $this->putJson($url, ['image_url' => null])->assertOk()->assertJsonPath('data.image_url', null);
+        $this->putJson($url, ['image_url' => $photo])->assertOk()->assertJsonPath('data.image_url', $photo);
+    }
+
     public function test_user_can_list_products()
     {
         $user = User::factory()->create();
