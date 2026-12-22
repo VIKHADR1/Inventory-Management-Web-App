@@ -1,6 +1,6 @@
 FROM node:22-bookworm AS ui
 WORKDIR /ui
-ARG UI_REV=3cd24e81402c54828d06a1e327addd5b367c91e1
+ARG UI_REV=f02a9122ec4ba3b7109be2058a5ca5908489b357
 RUN curl -fsSL --retry 3 "https://codeload.github.com/SawThomasMMK/Inventory-Management-Web-App/tar.gz/${UI_REV}" -o /tmp/ui.tar.gz \
     && tar xzf /tmp/ui.tar.gz --strip-components=1 \
     && npm ci --no-audit --no-fund \
