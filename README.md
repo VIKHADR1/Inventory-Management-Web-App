@@ -1,93 +1,113 @@
-# Inventory Management Web App
+# Stockflow | Inventory management API
 
-A Laravel-based web application for managing inventory, customers, orders, employees, and service teams. This application provides a comprehensive solution for tracking products, processing orders, managing customer relationships, and coordinating service teams.
+[Open Stockflow](https://stockflow-vikhadr.onrender.com/) · [Try the interactive tour](https://stockflow-vikhadr.onrender.com/#demo) · [Sign in](https://stockflow-vikhadr.onrender.com/login) · [Create an account](https://stockflow-vikhadr.onrender.com/register)
 
-## Features
+Stockflow helps a team track products, customer orders and the people responsible for delivery or installation. For example, you can add a TV to the catalog, attach a photo from your phone, create an order for a customer and assign an installation team.
 
-- **Product Management**: Add, update, and track inventory items with pricing and stock levels.
-- **Customer Management**: Maintain customer information and order history.
-- **Order Processing**: Create and manage orders with multiple items.
-- **Employee Management**: Handle employee records and assignments.
-- **Service Teams**: Organize teams and assign members for service operations.
-- **History Tracking**: Log changes and activities within the system.
-- **API Support**: RESTful API endpoints for integration.
+The **public tour** uses sample data and needs no login. A **new account** starts with an empty workspace. Each account sees its own inventory. If the API has been idle, the first sign-in can take longer while the server starts.
 
-## Installation
+## How the live app works
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-username/inventory-management-web-app.git
-   cd inventory-management-web-app
-   ```
+| Component | Source | Hosting |
+| --- | --- | --- |
+| Web interface | [Vue frontend · main](https://github.com/SawThomasMMK/Inventory-Management-Web-App) | [Render static site](https://stockflow-vikhadr.onrender.com/) |
+| REST API | [Laravel backend · render-hosting](https://github.com/VIKHADR1/Inventory-Management-Web-App/tree/render-hosting) | [Render web service](https://inventory-vikhadr.onrender.com/up) |
+| Storage | PostgreSQL | Neon |
 
-2. Install PHP dependencies:
-   ```bash
-   composer install
-   ```
+The browser loads the frontend directly from Render and requests `/up` in the background to wake Laravel. The app sends inventory requests to `https://inventory-vikhadr.onrender.com/api/v1`. Only Laravel connects to the database.
 
-3. Install Node.js dependencies:
-   ```bash
-   npm install
-   ```
+## Run the API locally
 
-4. Copy the environment file and configure:
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
+Use **PHP 8.4**, Composer 2 and PDO SQLite for the setup below. The locked dependencies require PHP 8.4. The deployed branch includes the Docker build and product photo support.
 
-5. Run database migrations:
-   ```bash
-   php artisan migrate
-   ```
+Run these commands from the directory where you keep your projects. Both repositories have the same GitHub name, so the examples give them distinct local directories.
 
-6. For local demos, optionally seed the database. `test@example.com` and `admin@example.com` each get a separate sample inventory. New accounts start empty.
-   ```bash
-   php artisan db:seed
-   ```
+```sh
+git clone --branch render-hosting https://github.com/VIKHADR1/Inventory-Management-Web-App.git stockflow-api
+cd stockflow-api
+composer install
+php -r "if (!file_exists('.env')) copy('.env.example', '.env');"
+php artisan key:generate
+php -r "if (!file_exists('database/database.sqlite')) touch('database/database.sqlite');"
+```
 
-7. Build assets:
-   ```bash
-   npm run build
-   ```
+In `.env`, replace the default MySQL setting with the following values. Leave `DB_DATABASE` and `DB_URL` unset so Laravel uses `database/database.sqlite`.
 
-8. Start the development server:
-   ```bash
-   php artisan serve
-   ```
+```dotenv
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=sqlite
+```
 
-## Usage
+```sh
+php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-Inventory belongs to the signed-in account. When upgrading a shared database, the migration leaves existing rows without an owner. Assign verified records and their related rows to the appropriate user before seeding. Unassigned rows stay hidden from signed-in accounts.
+Check [local API health](http://127.0.0.1:8000/up). In another terminal, follow the [frontend setup](https://github.com/SawThomasMMK/Inventory-Management-Web-App#run-the-frontend-locally). The Vue app runs on port 5173. The Node scripts in this Laravel repository build its own web assets.
 
-Start MySQL before starting Laravel. If you run Vue separately, use `php artisan serve` in this repository. Open `/login` on the Vue server (usually `http://127.0.0.1:5173/login`) to access the inventory dashboard. Vue expects the API at `http://127.0.0.1:8000/api/v1`.
+### Optional local sample data
 
-To register, enter your name, a unique email and a password of at least eight characters. Enter the same password in the confirmation field. The example login in [the frontend guide](FRONTEND_GUIDE.md) requires the optional demo seed. Use those public credentials only for local development.
+Run `php artisan db:seed` against a development database. Sign in locally as `test@example.com` with `password123`. The seeder also creates a separate workspace for `admin@example.com`. Each workspace includes products, customers, employees, teams, orders and history.
 
-`composer run dev` starts Laravel, the queue worker and Laravel's Vite server. For live logs, run `php artisan pail --timeout=0` separately on systems with PCNTL, or use `Get-Content storage/logs/laravel.log -Wait -Tail 20` in PowerShell.
+**Keep the sample accounts local.** The seeder uses predictable credentials. When upgrading an older database, verify ownership before assigning existing records and their related rows. Records without an owner remain hidden from signed-in users.
 
-## Testing
+## API reference
 
-The test suite uses in-memory SQLite and requires the PHP `pdo_sqlite` extension.
+All paths below are relative to `/api/v1`. Send `Accept: application/json` and use `Content-Type: application/json` for JSON bodies. Registration and login return an `access_token`. Send it as `Authorization: Bearer <access_token>` on protected requests.
 
-```bash
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register` | Create an account with name, email, password and password confirmation |
+| POST | `/auth/login` | Exchange email and password for a Sanctum token |
+| GET | `/auth/me` | Read the signed-in user |
+| POST | `/auth/logout` | Revoke the current token |
+| GET | `/dashboard/stats` | Read sales, order status, top products and recent activity |
+| GET, POST | `/products`, `/customers`, `/orders`, `/employees`, `/service-teams` | List records or create one |
+| GET, PUT, PATCH, DELETE | `/{resource}/{id}` | Read, update or delete a record from one of those five resources |
+| GET, POST | `/history` | List activity or record a service event |
+| GET | `/history/{id}` | Read a history entry |
+
+### Create a product
+
+Set `STOCKFLOW_TOKEN` in your shell to a local access token. This example uses Bash.
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/v1/products \
+  -H "Authorization: Bearer $STOCKFLOW_TOKEN" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Desk lamp","quantity":12,"price":34.95}'
+```
+
+A successful request returns HTTP 201. The optional `image_url` accepts an HTTP or HTTPS URL up to 255 characters or a base64 JPEG data URL up to 65,535 bytes with neither dimension above 384 pixels. Send `null` to remove the photo. The thumbnail is stored with the product and survives service restarts.
+
+See [API routes](routes/api.php), [request validation](app/Http/Requests) and [response resources](app/Http/Resources) for the exact contracts.
+
+## Tests
+
+```sh
 php artisan test
 ```
 
-## Contributing
+The suite uses in-memory SQLite. It covers account isolation, authentication, product photos, orders, dashboard statistics and history.
 
-Contributions are welcome! Please follow the standard Laravel contribution guidelines.
+## Deploy the backend
+
+Render builds the [Dockerfile](https://github.com/VIKHADR1/Inventory-Management-Web-App/blob/render-hosting/Dockerfile) from `render-hosting`. The image runs PHP 8.4 with Apache and PDO PostgreSQL. Configure the following variables in the web service.
+
+| Variable | Production setting |
+| --- | --- |
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` |
+| `APP_URL` | Public HTTPS origin of the Laravel service |
+| `APP_KEY` | Generate once with `php artisan key:generate --show` and retain across deploys |
+| `DB_CONNECTION`, `DB_SSLMODE` | `pgsql`, `require` |
+| `DB_URL` | Direct Neon PostgreSQL connection string used by startup migrations |
+| `LOG_CHANNEL`, `QUEUE_CONNECTION`, `SESSION_SECURE_COOKIE` | `stderr`, `sync`, `true` |
+
+Keep the app key and database credentials in the service environment. Review migrations before deploying. Startup runs `php artisan migrate --force` before Apache listens on port 80. Check the deployed commit, [health endpoint](https://inventory-vikhadr.onrender.com/up) and an authenticated request after each release.
+
+The original combined URL also serves a Vue build pinned by `UI_REV` in the Dockerfile. The standalone frontend deploys independently. Update the pin when the combined site needs the same frontend release.
 
 ## License
 
-This project is licensed under the MIT License.
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT, as declared in [composer.json](composer.json).
